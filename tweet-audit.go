@@ -2,11 +2,15 @@ package main
 
 import(
 
+	"context"
+	"log"
 	"os"
 	"fmt"
 	"bytes"
 	"encoding/json"
 	"strings"
+	
+	
 )
 
 /**
@@ -36,13 +40,24 @@ type criteria struct{
 
 type config struct{
 	Criteria criteria `json:"criteria"`
-	APIkey string `json:"api_key"`
+	APIKey string `json:"api_key"`
 }
 
 
 //to catch retweets
 func isRetweeted(text string) bool{
 	return strings.HasPrefix(text, "RT @")
+}
+
+//this is a filter for the good ones
+func filter(allTweets []item) []item {
+	var kept []item
+	for _, it := range allTweets{
+		if !isRetweeted(it.Tweet.Text){
+		kept = append(kept, it)
+		}
+	}
+	return kept  
 }
 
 func loadConfig() (config, error){
@@ -81,6 +96,10 @@ func flagged(text string, words []string) bool{
 }
 
 func main(){
+
+	
+
+
 //read file inn memory
 	data, err := os.ReadFile("archive/tweets.js")
 	if err != nil {
@@ -119,6 +138,7 @@ func main(){
 			fmt.Println("ID of tweet:",  index, "Tweet:" ,it.Tweet.Text)
 		}
 	}
+	
 
 	//catch retweet
 	counts := 0
@@ -128,8 +148,10 @@ func main(){
 			fmt.Println(it.Tweet.Text)
 		}
 	}
-	
-	
-	fmt.Println("flagged:", count )
-	fmt.Println(len(items), items[0].Tweet.Id, items[0].Tweet.Text, items[0].Tweet.Date)
+
+	// without_RT := filter(items)
+
+	// fmt.Println("filtered", without_RT)
+	// fmt.Println("flagged:", count )
+	// fmt.Println(len(items), items[0].Tweet.Id, items[0].Tweet.Text, items[0].Tweet.Date)
 }
