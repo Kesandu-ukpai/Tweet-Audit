@@ -3,7 +3,6 @@ package main
 import(
 
 	"context"
-	"log"
 	"os"
 	"fmt"
 	"bytes"
@@ -132,6 +131,9 @@ func gemini( text string, APIKey string) (string, error){
 	return *res.Interaction.OutputText, nil
 }
 
+
+// func 
+
 func main(){
 
 	
@@ -185,6 +187,14 @@ func main(){
 			fmt.Println(it.Tweet.Text)
 		}
 	}
+
+	res, err := gemini("say Hi", cfg.APIKey)
+	if err != nil{
+		fmt.Println(err)
+	}
+
+	fmt.Println(res)
+
 
 	// without_RT := filter(items)
 
