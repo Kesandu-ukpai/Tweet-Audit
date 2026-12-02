@@ -122,23 +122,45 @@ func gemini( text string, APIKey string) (string, error){
 		return "", err
 	}
 
-	if res.Interaction.OutputText != nil {
-		fmt.Println(*res.Interaction.OutputText)
-	} else {
-		noText := errors.New("No Output Text Returned")
-		return "", noText
-	}
-	return *res.Interaction.OutputText, nil
+	if res.Interaction.OutputText == nil{
+		return "", errors.New("no output text returned")
+	} 
+	return  *res.Interaction.OutputText,  nil
 }
 
 
-// func 
+func askGemini(text string, rules []string, key string ) (bool, string, error){
+
+	rule := strings.Join(rules, "\n")
+
+	prompt := fmt.Sprintf(`
+		you are a tweet evaluation assistant.
+
+		evaluate the following against this rules.
+
+		Rules: %s
+		Tweet: %s
+
+		Reply with ONLY this JSON, nothing else, no markdown.
+		set flag to true if the tweet breaks ANY of the rules, 
+		otherwise false
+		{"flag": true, "reason": "one short sentence"}
+	`, rule, text)
+
+	//pass prompt
+	
+	reply, err := gemini(prompt, key)
+	if err != nil {
+		return false, "", err
+	}
+	// fmt.Printf("C: reply = [%s]\n", reply)
+	fmt.Println(reply)
+	
+	return false, "", err
+} 
 
 func main(){
-
-	
-
-
+	fmt.Println("start main top")
 //read file inn memory
 	data, err := os.ReadFile("archive/tweets.js")
 	if err != nil {
@@ -170,30 +192,38 @@ func main(){
 	}
 
 	//loop the whole tweet and  pass it to flagged one at a time
-	count := 0
-	for index, it := range items{
-		if flagged(it.Tweet.Text, cfg.Criteria.Words){
-			count++
-			fmt.Println("ID of tweet:",  index, "Tweet:" ,it.Tweet.Text)
-		}
-	}
+	// count := 0
+	// for index, it := range items{
+	// 	if flagged(it.Tweet.Text, cfg.Criteria.Words){
+	// 		count++
+	// 		fmt.Println("ID of tweet:",  index, "Tweet:" ,it.Tweet.Text)
+	// 	}
+	// }
 	
 
 	//catch retweet
-	counts := 0
-	for _, it := range items {
-		if isRetweeted(it.Tweet.Text){
-			counts++
-			fmt.Println(it.Tweet.Text)
-		}
-	}
+	// counts := 0
+	// for _, it := range items {
+	// 	if isRetweeted(it.Tweet.Text){
+	// 		counts++
+	// 		fmt.Println(it.Tweet.Text)
+	// 	}
+	// }
 
-	res, err := gemini("say Hi", cfg.APIKey)
-	if err != nil{
-		fmt.Println(err)
-	}
+	// res, err := gemini("say Hi", cfg.APIKey)
+	// if err != nil{
+	// 	fmt.Println(err)
+	// }
 
-	fmt.Println(res)
+	// fmt.Println(res)
+
+
+	//testing gemini brev!!
+	fmt.Println("start calling askGemini")
+	_, answer, err := askGemini(" When I'm having a shitty day, Twitter always cracks me up, man. What is this?", cfg.Criteria.Rule, cfg.APIKey)
+	fmt.Println(answer)
+
+	
 
 
 	// without_RT := filter(items)
