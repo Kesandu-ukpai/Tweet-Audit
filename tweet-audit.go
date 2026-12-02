@@ -9,6 +9,12 @@ import(
 	"bytes"
 	"encoding/json"
 	"strings"
+	"time"
+	"errors"
+
+	"google.golang.org/genai"
+	"google.golang.org/genai/interactions/models/interactions"
+	"google.golang.org/genai/interactions/models/operations"
 	
 	
 )
@@ -93,6 +99,37 @@ func flagged(text string, words []string) bool{
 	return false
 
 	
+}
+
+func gemini( text string, APIKey string) (string, error){
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	key := APIKey//replace os.Getenv("GOOGLE_API_KEY") with APIKey
+	client, err := genai.NewClient(ctx, &genai.ClientConfig{APIKey: key})
+	if err != nil {
+		return "", err
+	}
+
+	input := interactions.NewInteractionsInput(text)
+
+	res, err := client.Interactions.Create(ctx, operations.CreateInteractionRequest{
+		Body: operations.NewCreateInteractionRequestBody(interactions.CreateModelInteraction{
+			Model: interactions.Model("gemini-3.5-flash-lite"),
+			Input: &input,
+		}),
+	})
+	if err != nil {
+		return "", err
+	}
+
+	if res.Interaction.OutputText != nil {
+		fmt.Println(*res.Interaction.OutputText)
+	} else {
+		noText := errors.New("No Output Text Returned")
+		return "", noText
+	}
+	return *res.Interaction.OutputText, nil
 }
 
 func main(){
