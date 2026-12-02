@@ -48,11 +48,18 @@ type config struct{
 	APIKey string `json:"api_key"`
 }
 
+//new struct to hold the gemini response
+type response struct{
+	Flag bool`json:"flag"`
+	Reason string`json:"reason"`
+}
 
 //to catch retweets
 func isRetweeted(text string) bool{
 	return strings.HasPrefix(text, "RT @")
 }
+
+
 
 //this is a filter for the good ones
 func filter(allTweets []item) []item {
@@ -148,19 +155,25 @@ func askGemini(text string, rules []string, key string ) (bool, string, error){
 	`, rule, text)
 
 	//pass prompt
-	
 	reply, err := gemini(prompt, key)
 	if err != nil {
 		return false, "", err
 	}
 	// fmt.Printf("C: reply = [%s]\n", reply)
-	fmt.Println(reply)
+	// fmt.Println(reply)
+
+	var res response
+
+	err = json.Unmarshal([]byte(reply), &res)
+	if err != nil{
+		return false, "", err
+	}
 	
-	return false, "", err
+	return res.Flag, res.Reason, err
 } 
 
 func main(){
-	fmt.Println("start main top")
+	// fmt.Println("start main top")
 //read file inn memory
 	data, err := os.ReadFile("archive/tweets.js")
 	if err != nil {
@@ -219,9 +232,9 @@ func main(){
 
 
 	//testing gemini brev!!
-	fmt.Println("start calling askGemini")
-	_, answer, err := askGemini(" When I'm having a shitty day, Twitter always cracks me up, man. What is this?", cfg.Criteria.Rule, cfg.APIKey)
-	fmt.Println(answer)
+	// fmt.Println("start calling askGemini")
+	flag, answer, err := askGemini(" When I'm having a shitty day, Twitter always cracks me up, man. What is this?", cfg.Criteria.Rule, cfg.APIKey)
+	fmt.Println(flag, answer)
 
 	
 
