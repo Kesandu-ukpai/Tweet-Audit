@@ -72,6 +72,7 @@ func filter(allTweets []item) []item {
 	return kept  
 }
 
+//read config file from config.json
 func loadConfig() (config, error){
 	file, err := os.ReadFile("config.json")
 	if err != nil{
@@ -107,6 +108,7 @@ func flagged(text string, words []string) bool{
 	
 }
 
+//using gemini 3.5 flash model
 func gemini( text string, APIKey string) (string, error){
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -233,9 +235,15 @@ func main(){
 
 	//testing gemini brev!!
 	// fmt.Println("start calling askGemini")
-	flag, answer, err := askGemini(" When I'm having a shitty day, Twitter always cracks me up, man. What is this?", cfg.Criteria.Rule, cfg.APIKey)
-	fmt.Println(flag, answer)
+	// flag, answer, err := askGemini(" When I'm having a shitty day, Twitter always cracks me up, man. What is this?", cfg.Criteria.Rule, cfg.APIKey)
+	// fmt.Println(flag, answer)
 
+
+	audited := audit(items[:6], cfg.Criteria.Words, cfg.Criteria.Rule, cfg.APIKey)
+	for _, it := range audited{
+		fmt.Println(it.Tweet.Text)
+	}
+	
 	
 
 
