@@ -1,21 +1,31 @@
 package main
 
-import()
+import(
+	"fmt"
+)
 
 func audit(tweets []item, fbWords []string, jWords []string, APIKey string ) []item{
 	kept := filter(tweets)
 	//for each remaining tweet:
     // flagged(...)?  yes -> add to results, next tweet
     // askGemini(...) -> flag true? add to results
+	var results []item
 	for _, it := range kept{
 		if flagged(it.Tweet.Text,fbWords){
-	 		kept = append(kept, it)
+	 		results = append(results, it)
+			continue
 	 	}
-		flag, res, err := askGemini(kept, jWords, APIKey)
+		flag, _, err := askGemini(it.Tweet.Text, jWords, APIKey)
 		if err != nil{
-			return ""
+			fmt.Println("tweet Id",  it.Tweet.Id, "error", err )
+			continue
 		}
-		kept = append(kept, res)
-		return kept
+
+		if flag == true{
+			results = append(results, it)
+		}
+		
+		
 	 }
+	 return results
 }
