@@ -46,12 +46,23 @@ type criteria struct{
 type config struct{
 	Criteria criteria `json:"criteria"`
 	APIKey string `json:"api_key"`
+	Username string`json:"username"`
 }
 
 //new struct to hold the gemini response
 type response struct{
 	Flag bool`json:"flag"`
 	Reason string`json:"reason"`
+}
+
+// anything that can take a prompt and give back text
+type generator interface{
+	Generate(prompt string) (string, error)
+}
+
+// the real one, holds the client so we build it once
+type geminiClient struct{
+	client *genai.Client
 }
 
 //to catch retweets
@@ -123,20 +134,23 @@ func flagged(text string, words []string) bool{
 	
 }
 
+// builds the client, runs once
+func newGeminiClient(APIKey string) (geminiClient, error){
+	client, err := genai.NewClient(context.Background(), &genai.ClientConfig{APIKey: APIKey})
+	if err != nil {
+		return geminiClient{}, err
+	}
+	return geminiClient{client: client}, nil
+}
+
 //using gemini 3.5 flash model
-func gemini( text string, APIKey string) (string, error){
+func (g geminiClient) Generate(text string) (string, error){
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	key := APIKey//replace os.Getenv("GOOGLE_API_KEY") with APIKey
-	client, err := genai.NewClient(ctx, &genai.ClientConfig{APIKey: key})
-	if err != nil {
-		return "", err
-	}
-
 	input := interactions.NewInteractionsInput(text)
 
-	res, err := client.Interactions.Create(ctx, operations.CreateInteractionRequest{
+	res, err := g.client.Interactions.Create(ctx, operations.CreateInteractionRequest{
 		Body: operations.NewCreateInteractionRequestBody(interactions.CreateModelInteraction{
 			Model: interactions.Model("gemini-3.5-flash-lite"),
 			Input: &input,
@@ -153,7 +167,7 @@ func gemini( text string, APIKey string) (string, error){
 }
 
 
-func askGemini(text string, rules []string, key string ) (bool, string, error){
+func askGemini(text string, rules []string, g generator ) (bool, string, error){
 
 	rule := strings.Join(rules, "\n")
 
@@ -172,7 +186,7 @@ func askGemini(text string, rules []string, key string ) (bool, string, error){
 	`, rule, text)
 
 	//pass prompt
-	reply, err := gemini(prompt, key)
+	reply, err := g.Generate(prompt)
 	if err != nil {
 		return false, "", err
 	}
@@ -221,6 +235,13 @@ func main(){
 		return
 	}
 
+	// build the client once
+	g, err := newGeminiClient(cfg.APIKey)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
 	//loop the whole tweet and  pass it to flagged one at a time
 	// count := 0
 	// for index, it := range items{
@@ -254,10 +275,24 @@ func main(){
 	// fmt.Println(flag, answer)
 
 
-	audited := audit(items[:6], cfg.Criteria.Words, cfg.Criteria.Rule, cfg.APIKey)
+	start := time.Now() 
+	audited, calls := audit(items[:50], cfg.Criteria.Words, cfg.Criteria.Rule, g) // CHANGED
+	elapsed := time.Since(start) 
+
+	
+	fmt.Println("total time:", elapsed)
+	fmt.Println("gemini calls:", calls)
+	if calls > 0 {
+		fmt.Println("seconds per call:", elapsed.Seconds()/float64(calls))
+	}
+
 	for _, it := range audited{
 		fmt.Println(it.Tweet.Text)
 	}
+	if err := writeCSV(audited, cfg.Username, "flagged_tweets.csv"); err != nil {
+	fmt.Println(err)
+	return
+}
 	
 	
 
