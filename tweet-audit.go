@@ -59,6 +59,21 @@ func isRetweeted(text string) bool{
 	return strings.HasPrefix(text, "RT @")
 }
 
+func isLinkOnly(text string) bool {
+	words := strings.Fields(text)
+
+	if len(words) == 0 {
+		return true
+	}
+
+	for _, word := range words {
+		if !strings.HasPrefix(word, "https://t.co/") {
+			return false
+		}
+	}
+
+	return true
+}
 
 
 //this is a filter for the good ones
